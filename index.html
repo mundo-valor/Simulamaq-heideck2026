@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Procedimiento Heideck · Simulador de depreciación de maquinaria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+  :root{
+    --navy: #0E2233;
+    --navy-deep: #081521;
+    --paper: #F6F1E4;
+    --paper-line-minor: #D9CFB2;
+    --paper-line-major: #9C8F66;
+    --ink: #1E2A22;
+    --brass: #B8863C;
+    --brass-deep: #8E661E;
+    --rust: #A8402A;
+    --rust-deep: #832F1D;
+    --cream-text: #EFE8D8;
+    --cream-dim: #B9C2C9;
+    --line-1: #2F6F8F;
+    --line-2: #8A6D1F;
+    --line-3: #A8461F;
+    --line-4: #7A1F3D;
+    --line-5: #3E6B52;
+    --radius: 3px;
+    --maxw: 1160px;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--navy);
+    color: var(--cream-text);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.55;
+  }
+  h1,h2,h3{ font-family:'Fraunces', serif; font-weight:600; margin:0 0 .4em; color:var(--cream-text); }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  a{ color:inherit; }
+  img,svg{ max-width:100%; display:block; }
+  .wrap{ max-width:var(--maxw); margin:0 auto; padding:0 24px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    font-size:.72rem;
+    color: var(--brass);
+    margin-bottom: .9em;
+    display:inline-block;
+  }
+  sub{ font-size:.72em; }
+
+  /* ---------- top bar ---------- */
+  header.topbar{
+    position:sticky; top:0; z-index:50;
+    background: rgba(8,21,33,.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid rgba(184,134,60,.25);
+  }
+  .topbar-inner{
+    max-width:var(--maxw); margin:0 auto; padding:14px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; font-family:'Fraunces', serif; font-size:1.05rem; font-weight:600; }
+  .brand-mark{ width:26px; height:26px; flex:none; }
+  nav.topnav{ display:flex; align-items:center; gap:22px; font-size:.9rem; }
+  nav.topnav a.navlink{ text-decoration:none; color:var(--cream-dim); border-bottom:1px solid transparent; padding-bottom:2px; }
+  nav.topnav a.navlink:hover{ color:var(--cream-text); border-color:var(--brass); }
+
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Sans', sans-serif; font-weight:600; font-size:.88rem;
+    padding:10px 18px; border-radius:var(--radius);
+    text-decoration:none; cursor:pointer; border:1px solid transparent;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+  .btn-brass{ background:var(--brass); color:#1B1204; }
+  .btn-brass:hover{ background:#c8974a; }
+  .btn-rust{ background:var(--rust); color:#FBEFE9; }
+  .btn-rust:hover{ background:#bf4a30; }
+  .btn-ghost{ background:transparent; border-color:rgba(239,232,216,.35); color:var(--cream-text); }
+  .btn-ghost:hover{ border-color:var(--cream-text); }
+  .btn-sm{ padding:7px 13px; font-size:.78rem; }
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative; overflow:hidden;
+    background:
+      radial-gradient(ellipse at 78% 8%, rgba(184,134,60,.18), transparent 55%),
+      var(--navy);
+    padding: 108px 0 90px;
+    border-bottom: 1px solid rgba(184,134,60,.25);
+  }
+  .hero-grid-bg{
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(184,134,60,.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(184,134,60,.09) 1px, transparent 1px);
+    background-size: 34px 34px;
+    mask-image: radial-gradient(ellipse at 60% 30%, black 45%, transparent 78%);
+    pointer-events:none;
+  }
+  .hero-inner{
+    position:relative; display:flex; flex-direction:column; align-items:center;
+    text-align:center; max-width:760px; margin:0 auto; gap:0;
+  }
+  .hero h1{ font-size: clamp(2.3rem, 5vw, 3.6rem); line-height:1.1; max-width:18ch; margin-bottom:.5em; }
+  .hero h1 em{ font-style:italic; color:var(--brass); }
+  .hero p.lede{ font-size:1.14rem; color:var(--cream-dim); max-width:52ch; margin:0 auto 2em; }
+  .hero-cta{ display:flex; flex-wrap:wrap; justify-content:center; gap:16px; margin-bottom:2.6em; }
+  .hero-divider{
+    width:100%; max-width:420px; display:flex; align-items:center; gap:14px;
+    color:var(--brass); margin-bottom:2.4em;
+  }
+  .hero-divider::before, .hero-divider::after{ content:''; flex:1; height:1px; background:rgba(184,134,60,.35); }
+  .hero-divider svg{ width:20px; height:20px; flex:none; }
+  .hero-source{
+    font-size:.85rem; color: var(--cream-dim); border-top:1px solid rgba(184,134,60,.3);
+    padding-top:20px; max-width:58ch; margin:0 auto;
+  }
+  .hero-source strong{ color:var(--cream-text); }
+
+  /* ---------- sections ---------- */
+  section{ padding: 76px 0; }
+  section.alt{ background: var(--navy-deep); }
+  .section-head{ max-width:64ch; margin-bottom:44px; }
+  .section-head p{ color:var(--cream-dim); }
+
+  /* process steps */
+  .steps{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:18px;
+  }
+  .step{
+    background: rgba(246,241,228,.04);
+    border:1px solid rgba(184,134,60,.28);
+    border-radius:4px; padding:22px 20px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .step .num{ font-family:'Fraunces', serif; font-size:2rem; color:var(--brass); line-height:1; }
+  .step h3{ font-size:1.02rem; margin-bottom:0; }
+  .step p{ color:var(--cream-dim); font-size:.88rem; margin:0; }
+  .eq-block{
+    margin-top:auto;
+    background: rgba(0,0,0,.30); border-radius:3px; padding:16px 12px;
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    overflow-x:auto;
+  }
+  .eq-block .katex{ font-size:1.28em; color:#F3E6C4; }
+  .eq-cond{ font-family:'IBM Plex Mono', monospace; font-size:.68rem; color:var(--cream-dim); text-align:center; }
+  .eq-legend{ margin-top:10px; font-size:.8rem; color:var(--cream-dim); }
+  .eq-legend .row{ display:flex; align-items:center; gap:10px; padding:5px 0; border-top:1px dashed rgba(184,134,60,.18); }
+  .eq-legend .row:first-child{ border-top:none; }
+  .eq-legend .sym{ flex:none; width:3em; color:var(--brass); font-weight:600; }
+  .eq-legend .sym .katex{ font-size:1.35em; }
+
+  .criteria-wrap{ margin-top:20px; display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .criteria-col{
+    background: rgba(246,241,228,.035); border:1px solid rgba(184,134,60,.22);
+    border-radius:4px; padding:20px 22px;
+  }
+  .criteria-col h4{ font-family:'IBM Plex Mono', monospace; font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:var(--brass); margin:0 0 12px; }
+  .criteria-col ul{ margin:0; padding-left:1.1em; color:var(--cream-dim); font-size:.86rem; }
+  .criteria-col li{ margin-bottom:7px; }
+  .criteria-col li b{ color:var(--cream-text); }
+
+  .part5{
+    margin-top:56px; padding-top:44px; border-top:1px solid rgba(184,134,60,.22);
+    display:grid; grid-template-columns:1fr 1fr; gap:38px; align-items:start;
+  }
+  .part5 .eq-block{ margin-top:16px; }
+  .part5 ul{ color:var(--cream-dim); font-size:.9rem; padding-left:1.1em; }
+  .part5 ul li{ margin-bottom:8px; }
+  .part5 ul li b{ color:var(--cream-text); }
+
+  /* simulator */
+  .sim-grid{ display:grid; grid-template-columns: 340px 1fr; gap:34px; align-items:start; }
+  .panel{
+    background: rgba(246,241,228,.045);
+    border:1px solid rgba(184,134,60,.28);
+    border-radius:4px; padding:26px;
+  }
+  .field{ margin-bottom:18px; }
+  .field label{ display:block; font-size:.78rem; color:var(--cream-dim); margin-bottom:6px; font-family:'IBM Plex Mono', monospace; letter-spacing:.02em; }
+  .field label .sym{ color:var(--brass); }
+  .field input[type=text], .field input[type=number], .field select{
+    width:100%; background: var(--paper); color:var(--ink); border:1px solid var(--paper-line-major);
+    border-radius:3px; padding:9px 10px; font-family:'IBM Plex Mono', monospace; font-size:.92rem;
+  }
+  .field input[type=range]{ width:100%; accent-color:var(--brass); }
+  .field .rangeval{ font-family:'IBM Plex Mono', monospace; color:var(--brass); font-size:.85rem; }
+  .field select{ appearance:none; }
+  .field-row{ display:flex; align-items:center; justify-content:space-between; }
+  .field input:focus-visible, .field select:focus-visible{ outline:2px solid var(--brass); outline-offset:1px; }
+  .hint{ font-size:.74rem; color:var(--cream-dim); opacity:.8; margin-top:4px; }
+
+  .out-cards{ display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:26px; }
+  .out-card{ background:rgba(0,0,0,.22); border:1px solid rgba(184,134,60,.25); border-radius:4px; padding:14px 14px; }
+  .out-card .lbl{ font-family:'IBM Plex Mono', monospace; font-size:.66rem; text-transform:uppercase; letter-spacing:.06em; color:var(--cream-dim); }
+  .out-card .val{ font-family:'Fraunces', serif; font-size:1.32rem; color:var(--brass); margin-top:2px; }
+  .out-card.zeitwert{ grid-column: span 5; background: linear-gradient(120deg, rgba(184,134,60,.18), rgba(0,0,0,.22)); }
+  .out-card.zeitwert .val{ font-size:2.1rem; color:#EADFB9; }
+
+  .chart-tabs{ display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .chart-tab{
+    font-family:'IBM Plex Mono', monospace; font-size:.76rem; padding:7px 12px;
+    border-radius:20px; border:1px solid rgba(184,134,60,.35); background:transparent; color:var(--cream-dim); cursor:pointer;
+  }
+  .chart-tab.active{ background:var(--brass); color:#1B1204; border-color:var(--brass); }
+  .chart-tab:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+
+  .chart-panel{ background:var(--paper); border-radius:4px; padding:16px 16px 8px; }
+  .chart-panel .chart-title{ font-family:'IBM Plex Mono', monospace; color:var(--ink); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; opacity:.75; margin-bottom:6px; }
+  .chart-legend{ display:flex; flex-wrap:wrap; gap:10px 16px; padding:10px 4px 0; }
+  .chart-legend .li{ display:flex; align-items:center; gap:6px; font-size:.74rem; color:var(--ink); opacity:.85; }
+  .chart-legend .sw{ width:14px; height:3px; border-radius:2px; }
+  .chart-legend .li.active{ font-weight:600; opacity:1; }
+  .chart-view{ display:none; }
+  .chart-view.active{ display:block; }
+
+  .gridline-minor{ stroke: var(--paper-line-minor); stroke-width:1; }
+  .gridline-major{ stroke: var(--paper-line-major); stroke-width:1.1; }
+  .axislabel{ font-family:'IBM Plex Mono', monospace; font-size:9px; fill:var(--ink); opacity:.75; }
+  .curveline{ fill:none; stroke-width:2; }
+  .curveline.selected{ stroke-width:3.4; }
+  .curveline.dim{ opacity:.35; }
+  .marker-dot{ fill:var(--rust); stroke:#fff; stroke-width:1.3; }
+  .marker-cross{ stroke:var(--rust); stroke-width:1; stroke-dasharray:3 3; }
+
+  /* tables */
+  .table-wrap{ overflow-x:auto; border-radius:4px; border:1px solid rgba(184,134,60,.28); }
+  table.datatable{ width:100%; border-collapse:collapse; font-family:'IBM Plex Mono', monospace; font-size:.8rem; min-width:560px; }
+  table.datatable caption{ text-align:left; padding:12px 14px; font-family:'IBM Plex Sans',sans-serif; color:var(--cream-dim); background:rgba(0,0,0,.18); }
+  table.datatable th, table.datatable td{ padding:8px 12px; text-align:center; border-bottom:1px solid rgba(184,134,60,.16); }
+  table.datatable thead th{ background:rgba(184,134,60,.16); color:#F3E6C4; text-transform:uppercase; letter-spacing:.03em; font-size:.68rem; }
+  table.datatable tbody tr:hover{ background:rgba(184,134,60,.08); }
+  table.datatable tbody tr.hl{ background:rgba(168,64,42,.22); }
+  table.datatable td:first-child, table.datatable th:first-child{ color:var(--brass); font-weight:600; }
+
+  .table-toggle{ display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+
+  /* glossary */
+  .glossary{
+    margin-top:44px; background: rgba(246,241,228,.035); border:1px solid rgba(184,134,60,.22);
+    border-radius:4px; padding:26px 28px;
+  }
+  .glossary h3{ font-size:1rem; margin-bottom:16px; }
+  .glossary-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px 26px; }
+  .glossary-item{ display:flex; align-items:center; gap:14px; font-size:.92rem; color:var(--cream-dim); padding:8px 0; border-bottom:1px dashed rgba(184,134,60,.16); }
+  .glossary-item .sym{ flex:none; width:3.4em; color:var(--brass); }
+  .glossary-item .sym .katex{ font-size:1.55em; }
+
+  /* footer */
+  footer{ background:var(--navy-deep); border-top:1px solid rgba(184,134,60,.25); padding:46px 0 32px; }
+  .footer-grid{ display:grid; grid-template-columns:1.4fr 1fr; gap:30px; align-items:start; }
+  footer h3{ font-size:1rem; }
+  footer p{ color:var(--cream-dim); font-size:.85rem; }
+  .donate-box{
+    background: rgba(168,64,42,.12); border:1px solid rgba(168,64,42,.4);
+    border-radius:4px; padding:20px;
+  }
+  .donate-box p{ margin-top:0; }
+  .fine{ font-size:.72rem; color:var(--cream-dim); opacity:.7; margin-top:30px; }
+
+  @media (max-width: 980px){
+    .criteria-wrap{ grid-template-columns:1fr; }
+    .part5{ grid-template-columns:1fr; }
+    .glossary-grid{ grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width: 920px){
+    .hero-inner{ grid-template-columns:1fr; }
+    .steps{ grid-template-columns:1fr 1fr; }
+    .sim-grid{ grid-template-columns:1fr; }
+    .out-cards{ grid-template-columns:1fr 1fr 1fr; }
+    .out-card.zeitwert{ grid-column:span 3; }
+    .footer-grid{ grid-template-columns:1fr; }
+    nav.topnav .navlink{ display:none; }
+  }
+  @media (max-width: 560px){
+    .steps{ grid-template-columns:1fr; }
+    .out-cards{ grid-template-columns:1fr 1fr; }
+    .out-card.zeitwert{ grid-column:span 2; }
+    .glossary-grid{ grid-template-columns:1fr; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 26 26"><rect x="1" y="1" width="24" height="24" rx="2" fill="none" stroke="#B8863C" stroke-width="1.4"/><path d="M4 20 L11 8 L16 15 L22 5" fill="none" stroke="#B8863C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Heideck · Depreciación de Maquinaria
+    </div>
+    <nav class="topnav">
+      <a class="navlink" href="#procedimiento">Procedimiento</a>
+      <a class="navlink" href="#simulador">Simulador</a>
+      <a class="navlink" href="#tablas">Tablas</a>
+      <a class="btn btn-rust btn-sm" href="https://paypal.me/spilimcurso" target="_blank" rel="noopener">♥ Donar</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="wrap hero-inner">
+    <span class="eyebrow">Ejercicio académico · Tasación industrial</span>
+    <h1>La depreciación de maquinaria, <em>curva por curva</em>.</h1>
+    <p class="lede">Un simulador interactivo del procedimiento propuesto por Erich Heideck para estimar el valor actual de maquinaria, instalaciones mecánicas y equipos industriales — a partir de la edad, el esfuerzo, el estado y las horas de uso diarias.</p>
+    <div class="hero-cta">
+      <a class="btn btn-brass" href="#simulador">Ir al simulador →</a>
+      <a class="btn btn-ghost" href="#procedimiento">Ver el procedimiento</a>
+    </div>
+    <div class="hero-divider">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#B8863C" stroke-width="1.4"><rect x="1" y="1" width="22" height="22" rx="2"/><path d="M4 18 L10 8 L14 13 L20 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="hero-source">
+      Basado en <strong>E. Heideck, <em>Die Schätzung von industriellen Grundstücken und Fabrikanlagen…</em></strong>, Zahlentafeln (Kurventafeln) 55, 56 y 57. Las curvas originales fueron digitalizadas para este ejercicio; úsalas como apoyo de estudio, no como dictamen pericial.
+    </div>
+  </div>
+</section>
+
+<section id="procedimiento">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">El método</span>
+      <h2>Cinco partes, tres tablas</h2>
+      <p>Heideck separa la pérdida de valor de una máquina en dos causas independientes — el esfuerzo al que fue sometida y su estado/tipo de construcción — y corrige la edad real por el régimen horario de uso antes de aplicar el resultado sobre el valor de reposición.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <span class="num">01</span>
+        <h3>Edad efectiva y relación con la vida útil</h3>
+        <p>La edad real se corrige por el factor horario (Parte 05) y se expresa como porcentaje de la vida útil total.</p>
+        <div class="eq-block">
+          <span class="tex" data-tex="e_h = e \cdot f_h"></span>
+          <span class="tex" data-tex="x = \dfrac{e_h}{vu}\times 100"></span>
+        </div>
+        <div class="eq-legend">
+          <div class="row"><span class="sym tex" data-tex="e"></span><span>edad real de la máquina (años)</span></div>
+          <div class="row"><span class="sym tex" data-tex="vu"></span><span>vida útil total estimada (años)</span></div>
+          <div class="row"><span class="sym tex" data-tex="f_h"></span><span>factor horario (Parte 05)</span></div>
+          <div class="row"><span class="sym tex" data-tex="e_h"></span><span>edad efectiva (años)</span></div>
+          <div class="row"><span class="sym tex" data-tex="x"></span><span>relación edad efectiva / vida útil (%)</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="num">02</span>
+        <h3>Tabla 55 — Depreciación por esfuerzo</h3>
+        <p>Se ubica <span class="tex" data-tex="x"></span> en la curva de esfuerzo elegida y se obtiene <span class="tex" data-tex="W_1"></span>.</p>
+        <div class="eq-block">
+          <span class="tex" data-tex="W_1 = 92\left(\dfrac{x}{L_c}\right)^{n_c}"></span>
+          <span class="eq-cond">válida para 0 ≤ x ≤ L_c ; si x &gt; L_c entonces W₁ = 92 %</span>
+        </div>
+        <div class="eq-legend">
+          <div class="row"><span class="sym tex" data-tex="W_1"></span><span>depreciación por edad y esfuerzo, Tabla 55 (%)</span></div>
+          <div class="row"><span class="sym tex" data-tex="c"></span><span>curva de esfuerzo elegida (1 a 4)</span></div>
+          <div class="row"><span class="sym tex" data-tex="L_c"></span><span>valor de x donde la curva c alcanza 92 % (asíntota)</span></div>
+          <div class="row"><span class="sym tex" data-tex="n_c"></span><span>exponente de forma de la curva c</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="num">03</span>
+        <h3>Tabla 56 — Depreciación final</h3>
+        <p><span class="tex" data-tex="W_1"></span> entra a la recta de estado/construcción elegida y se obtiene <span class="tex" data-tex="W_2"></span>.</p>
+        <div class="eq-block">
+          <span class="tex" data-tex="W_2 = b_c + \dfrac{92-b_c}{90}\,W_1"></span>
+          <span class="eq-cond">válida para 0 ≤ W₁ ≤ 90 ; si W₁ &gt; 90 entonces W₂ = 92 %</span>
+        </div>
+        <div class="eq-legend">
+          <div class="row"><span class="sym tex" data-tex="W_2"></span><span>depreciación final, Tabla 56 (%)</span></div>
+          <div class="row"><span class="sym tex" data-tex="c"></span><span>nota de estado/construcción elegida (1, 2, 3a/3b, 4, 5)</span></div>
+          <div class="row"><span class="sym tex" data-tex="b_c"></span><span>valor base de la nota c en W₁ = 0 (%)</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="num">04</span>
+        <h3>Valor actual</h3>
+        <p><span class="tex" data-tex="W_2"></span> se aplica sobre el valor de reposición, con un piso de valor viejo/material de referencia (≈8 %).</p>
+        <div class="eq-block">
+          <span class="tex" data-tex="VA = VR\left(1-\dfrac{W_2}{100}\right)"></span>
+        </div>
+        <div class="eq-legend">
+          <div class="row"><span class="sym tex" data-tex="VA"></span><span>valor actual de la máquina (equivalente al valor final de uso)</span></div>
+          <div class="row"><span class="sym tex" data-tex="VR"></span><span>valor de reposición (valor a nuevo)</span></div>
+          <div class="row"><span class="sym tex" data-tex="W_2"></span><span>depreciación final obtenida en la Tabla 56 (%)</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="criteria-wrap">
+      <div class="criteria-col">
+        <h4>Condiciones de aplicación — Tabla 55 (esfuerzo)</h4>
+        <ul>
+          <li><b>c = 1, ligero:</b> uso ocasional o muy por debajo de la capacidad nominal de la máquina.</li>
+          <li><b>c = 2, normal:</b> uso dentro de la capacidad de diseño, en condiciones habituales de operación.</li>
+          <li><b>c = 3, límite permisible:</b> uso constante cercano al límite de capacidad admitido por el fabricante.</li>
+          <li><b>c = 4, sobrecargado/maltratado:</b> uso por encima de la capacidad nominal, mantenimiento deficiente o abuso operativo.</li>
+        </ul>
+      </div>
+      <div class="criteria-col">
+        <h4>Condiciones de aplicación — Tabla 56 (estado y construcción)</h4>
+        <ul>
+          <li><b>c = 1:</b> buen estado de conservación, construcción de diseño moderno.</li>
+          <li><b>c = 2:</b> estado mediano, construcción de diseño moderno.</li>
+          <li><b>c = 3a/3b:</b> mal estado con construcción moderna, o buen estado con construcción anticuada (ambas notas comparten la misma curva).</li>
+          <li><b>c = 4:</b> estado mediano, construcción anticuada u obsoleta.</li>
+          <li><b>c = 5:</b> mal estado, construcción anticuada u obsoleta.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="part5" id="parte5">
+      <div>
+        <span class="eyebrow">Parte 05</span>
+        <h2>Estimación del factor horario</h2>
+        <p>Las curvas de las Tablas 55 y 56 suponen una jornada normal de 8 horas diarias en promedio (<span class="tex" data-tex="f_h=1"></span>). Cuando el uso real difiere de esa jornada, la Tabla 57 aporta un factor horario que corrige la edad real antes de calcular <span class="tex" data-tex="x"></span> (Parte 01) — no se aplica multiplicando directamente el porcentaje final de depreciación.</p>
+        <div class="eq-block">
+          <span class="tex" data-tex="f_h = \left(\dfrac{h}{8}\right)^{1{,}262}"></span>
+          <span class="eq-cond">válida para 0 ≤ h ≤ 24 horas diarias</span>
+        </div>
+        <div class="eq-legend">
+          <div class="row"><span class="sym tex" data-tex="f_h"></span><span>factor horario (Tabla 57)</span></div>
+          <div class="row"><span class="sym tex" data-tex="h"></span><span>horas de trabajo diarias promedio</span></div>
+        </div>
+        <p style="margin-top:16px">Con <span class="tex" data-tex="f_h"></span> se corrige la edad real, tal como se define en la Parte 01:</p>
+        <div class="eq-block" style="margin-top:0">
+          <span class="tex" data-tex="e_h = e \cdot f_h"></span>
+        </div>
+      </div>
+      <div>
+        <h4 style="font-family:'IBM Plex Mono',monospace; font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:var(--brass); margin-bottom:12px;">Condiciones y criterios de uso</h4>
+        <ul>
+          <li><b>h = 8 →</b> jornada normal; <span class="tex" data-tex="f_h=1"></span>, no hay corrección de edad.</li>
+          <li><b>h &gt; 8 →</b> uso intensivo; <span class="tex" data-tex="f_h&gt;1"></span>, la edad efectiva y la depreciación aumentan respecto a la edad real.</li>
+          <li><b>h &lt; 8 →</b> uso ligero; <span class="tex" data-tex="f_h&lt;1"></span>, la edad efectiva y la depreciación disminuyen respecto a la edad real.</li>
+          <li><b>Equipos de uso continuo</b> (calderas, hornos, compresores permanentes): conviene expresar el uso en horas de funcionamiento anuales y convertirlo a un promedio diario equivalente antes de aplicar la curva.</li>
+          <li><b>Rango válido:</b> la curva de la Tabla 57 está definida entre 0 y 24 horas diarias; fuera de ese rango el resultado no tiene respaldo gráfico en el original.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="glossary">
+      <h3>Glosario de variables</h3>
+      <div class="glossary-grid">
+        <div class="glossary-item"><span class="sym tex" data-tex="e"></span><span>edad real (años)</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="vu"></span><span>vida útil total (años)</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="h"></span><span>horas de trabajo diarias promedio</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="f_h"></span><span>factor horario (Tabla 57)</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="e_h"></span><span>edad efectiva = e · f_h (años)</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="x"></span><span>relación edad efectiva/vida útil (%)</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="W_1"></span><span>depreciación por esfuerzo, Tabla 55 (%)</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="L_c,\ n_c"></span><span>parámetros de la curva de esfuerzo c</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="W_2"></span><span>depreciación final, Tabla 56 (%)</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="b_c"></span><span>valor base de la nota de estado c</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="VR"></span><span>valor de reposición (valor a nuevo)</span></div>
+        <div class="glossary-item"><span class="sym tex" data-tex="VA"></span><span>valor actual (valor final de uso)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="simulador" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Simulador</span>
+      <h2>Complementa tu ejercicio</h2>
+      <p>Ingresa los datos de tu caso de estudio: el simulador ubica el punto en las tres curvas de Heideck y resalta la fila correspondiente en las tablas digitalizadas. Los campos numéricos usan punto para miles y coma para decimales (p. ej. 100.000 / 8,5).</p>
+    </div>
+
+    <div class="sim-grid">
+      <div class="panel">
+        <div class="field">
+          <label for="vida">Vida útil total <span class="sym mono">vu</span> (años)</label>
+          <input type="text" inputmode="decimal" id="vida" value="20">
+        </div>
+        <div class="field">
+          <label for="edad">Edad real <span class="sym mono">e</span> (años)</label>
+          <input type="text" inputmode="decimal" id="edad" value="8">
+        </div>
+        <div class="field">
+          <label for="esfuerzo">Grado de esfuerzo — Tabla 55</label>
+          <select id="esfuerzo">
+            <option value="1">1 — Ligero</option>
+            <option value="2" selected>2 — Normal</option>
+            <option value="3">3 — Límite permisible</option>
+            <option value="4">4 — Sobrecargado</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="estado">Estado / construcción — Tabla 56</label>
+          <select id="estado">
+            <option value="1">1 — Bueno, moderna</option>
+            <option value="2" selected>2 — Mediano, moderna</option>
+            <option value="3">3a/3b — Malo (mod.) / Bueno (anticuada)</option>
+            <option value="4">4 — Mediano, anticuada</option>
+            <option value="5">5 — Malo, anticuada</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-row"><label for="horas">Horas de uso diarias <span class="sym mono">h</span></label><span class="rangeval mono" id="horasval">8 h</span></div>
+          <input type="range" id="horas" min="0" max="24" step="0.5" value="8">
+          <div class="hint">h = 8 → jornada normal (f_h = 1). Más horas → mayor edad efectiva (ver Parte 05).</div>
+        </div>
+        <div class="field">
+          <label for="valor">Valor de reposición <span class="sym mono">VR</span></label>
+          <input type="text" inputmode="decimal" id="valor" value="100.000">
+        </div>
+      </div>
+
+      <div>
+        <div class="out-cards">
+          <div class="out-card"><div class="lbl">Factor horario f_h</div><div class="val mono" id="out-fh">1,00</div></div>
+          <div class="out-card"><div class="lbl">Edad efectiva e_h</div><div class="val mono" id="out-edadef">8,0 a</div></div>
+          <div class="out-card"><div class="lbl">x (e_h / vu)</div><div class="val mono" id="out-x">40,0%</div></div>
+          <div class="out-card"><div class="lbl">W₁ (Tabla 55)</div><div class="val mono" id="out-w1">38,7%</div></div>
+          <div class="out-card"><div class="lbl">W₂ final</div><div class="val mono" id="out-w2">45,2%</div></div>
+          <div class="out-card zeitwert"><div class="lbl">Valor actual (VA)</div><div class="val mono" id="out-zeit">54.700</div></div>
+        </div>
+
+        <div class="chart-tabs" role="tablist" aria-label="Selección de gráfica">
+          <button class="chart-tab active" data-chart="55">Tabla 55 · Esfuerzo</button>
+          <button class="chart-tab" data-chart="56">Tabla 56 · Estado</button>
+          <button class="chart-tab" data-chart="57">Tabla 57 · Factor horario</button>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-view active" id="view-55">
+            <div class="chart-title">W₁ (%) vs. x — relación edad efectiva / vida útil (%)</div>
+            <svg id="chart55" viewBox="0 0 460 300" role="img" aria-label="Curvas de la tabla 55"></svg>
+            <div class="chart-legend" id="legend55"></div>
+          </div>
+          <div class="chart-view" id="view-56">
+            <div class="chart-title">W₂ (%) vs. W₁ — depreciación según Tabla 55 (%)</div>
+            <svg id="chart56" viewBox="0 0 460 300" role="img" aria-label="Curvas de la tabla 56"></svg>
+            <div class="chart-legend" id="legend56"></div>
+          </div>
+          <div class="chart-view" id="view-57">
+            <div class="chart-title">f_h vs. h — horas de trabajo diarias promedio</div>
+            <svg id="chart57" viewBox="0 0 460 300" role="img" aria-label="Curva de la tabla 57"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tablas">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Referencia</span>
+      <h2>Tablas digitalizadas</h2>
+      <p>Las curvas originales del libro (Kurventafeln, sin valores numéricos) convertidas a tablas cada 10 puntos porcentuales, para lectura directa. La fila resaltada corresponde al valor calculado en el simulador.</p>
+    </div>
+    <div class="table-toggle">
+      <button class="chart-tab active" data-tbl="55">Tabla 55</button>
+      <button class="chart-tab" data-tbl="56">Tabla 56</button>
+      <button class="chart-tab" data-tbl="57">Tabla 57</button>
+    </div>
+    <div class="table-wrap" id="tbl-55">
+      <table class="datatable">
+        <caption>W₁(x) = 92·(x / L_c)^n_c — depreciación (%) por edad y esfuerzo</caption>
+        <thead><tr><th>x (%)</th><th>1 · Ligero</th><th>2 · Normal</th><th>3 · Límite permisible</th><th>4 · Sobrecargado</th></tr></thead>
+        <tbody id="tbody-55"></tbody>
+      </table>
+    </div>
+    <div class="table-wrap" id="tbl-56" style="display:none">
+      <table class="datatable">
+        <caption>W₂(W₁) = b_c + (92−b_c)/90 · W₁ — depreciación final (%) por estado / construcción</caption>
+        <thead><tr><th>W₁ (%)</th><th>1 · Bueno,moderna</th><th>2 · Mediano,moderna</th><th>3a/3b</th><th>4 · Mediano,anticuada</th><th>5 · Malo,anticuada</th></tr></thead>
+        <tbody id="tbody-56"></tbody>
+      </table>
+    </div>
+    <div class="table-wrap" id="tbl-57" style="display:none">
+      <table class="datatable">
+        <caption>f_h(h) = (h / 8)^1,262 — factor horario</caption>
+        <thead><tr><th>h (horas/día)</th><th>f_h</th></tr></thead>
+        <tbody id="tbody-57"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap footer-grid">
+    <div>
+      <h3>Sobre este simulador</h3>
+      <p>Herramienta de apoyo académico construida a partir de la digitalización de las Zahlentafeln 55, 56 y 57 del manual de Erich Heideck sobre tasación de bienes industriales. Los parámetros de ajuste (L_c, n_c, b_c) fueron calibrados leyendo las curvas originales sobre su cuadrícula; para uso pericial o normativo formal, contrasta siempre con el gráfico original del libro.</p>
+      <p>Ningún resultado de este simulador reemplaza el criterio profesional de un tasador.</p>
+    </div>
+    <div class="donate-box">
+      <h3>¿Te sirvió este recurso?</h3>
+      <p>Este simulador se mantiene y mejora de forma independiente. Si te resultó útil para tu curso o tu ejercicio profesional, puedes invitarme un café.</p>
+      <a class="btn btn-rust" href="https://paypal.me/spilimcurso" target="_blank" rel="noopener">♥ Donar vía PayPal</a>
+    </div>
+  </div>
+  <div class="wrap fine">© Recurso académico independiente · No afiliado a la editorial original · Curvas basadas en E. Heideck (ed. original en alemán)</div>
+</footer>
+
+<script>
+// ---------- número es-ES: punto miles, coma decimales ----------
+function parseNum(str){
+  if (typeof str !== 'string') return Number(str)||0;
+  const cleaned = str.trim().replace(/\./g,'').replace(',', '.');
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? 0 : n;
+}
+function formatNum(n, decimals=0){
+  return Number(n).toLocaleString('es-ES', {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+}
+function formatSmart(n, maxDec=1){
+  const rounded = Math.round(n*Math.pow(10,maxDec))/Math.pow(10,maxDec);
+  const dec = Number.isInteger(rounded) ? 0 : maxDec;
+  return formatNum(rounded, dec);
+}
+
+// ---------- data model ----------
+const curves55 = [
+  {id:1, label:'1 · Ligero', L:100, n:1.37, hex:'#2F6F8F'},
+  {id:2, label:'2 · Normal', L:80,  n:1.25, hex:'#8A6D1F'},
+  {id:3, label:'3 · Límite permisible', L:55, n:1.28, hex:'#A8461F'},
+  {id:4, label:'4 · Sobrecargado', L:30, n:1.55, hex:'#7A1F3D'},
+];
+function w1(x, c){ if(x<=0) return 0; if(x>=c.L) return 92; return 92*Math.pow(x/c.L, c.n); }
+
+const notes56 = [
+  {id:'1', label:'1 · Bueno, moderna', b:0, hex:'#2F6F8F'},
+  {id:'2', label:'2 · Mediano, moderna', b:10, hex:'#8A6D1F'},
+  {id:'3', label:'3a/3b · Malo(mod.)/Bueno(ant.)', b:20, hex:'#A8461F'},
+  {id:'4', label:'4 · Mediano, anticuada', b:30, hex:'#7A1F3D'},
+  {id:'5', label:'5 · Malo, anticuada', b:40, hex:'#3E6B52'},
+];
+function w2(x, note){ if(x<=0) return note.b; if(x>=90) return 92; return note.b + (92-note.b)/90*x; }
+function fh(h){ if(h<=0) return 0; return Math.pow(h/8, 1.262); }
+
+// ---------- svg helpers ----------
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs){
+  const e = document.createElementNS(NS, tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function mapX(x, xMax, plotX0, plotW){ return plotX0 + (x/xMax)*plotW; }
+function mapY(y, yTop, yBottom, plotY0, plotH){ return plotY0 + (y-yTop)/(yBottom-yTop)*plotH; }
+
+function buildChart(svg, opts){
+  svg.innerHTML = '';
+  const W = 460, H = 300, pad = {l:38, r:14, t:14, b:30};
+  const plotX0 = pad.l, plotY0 = pad.t, plotW = W-pad.l-pad.r, plotH = H-pad.t-pad.b;
+
+  svg.appendChild(el('rect', {x:0,y:0,width:W,height:H, fill:'none'}));
+
+  const nx = Math.round(opts.xMax/opts.xStep);
+  for(let i=0; i<=nx; i++){
+    const gx = Math.round((i*opts.xStep)*1000)/1000;
+    const px = mapX(gx, opts.xMax, plotX0, plotW);
+    svg.appendChild(el('line', {x1:px,y1:plotY0,x2:px,y2:plotY0+plotH, class: (Math.round(gx)%10===0 || opts.xMax<=24) ? 'gridline-major':'gridline-minor'}));
+    if (Math.round(gx*100) % Math.round(opts.xLabelStep*100) === 0){
+      const t = el('text', {x:px, y:plotY0+plotH+16, class:'axislabel', 'text-anchor':'middle'});
+      t.textContent = (opts.xMax<=24? gx : Math.round(gx));
+      svg.appendChild(t);
+    }
+  }
+  const yMin = Math.min(opts.yTop, opts.yBottom), yMax = Math.max(opts.yTop, opts.yBottom);
+  const ny = Math.round((yMax-yMin)/opts.yStep);
+  for(let i=0; i<=ny; i++){
+    const gy = Math.round((yMin + i*opts.yStep)*1000)/1000;
+    const py = mapY(gy, opts.yTop, opts.yBottom, plotY0, plotH);
+    svg.appendChild(el('line', {x1:plotX0,y1:py,x2:plotX0+plotW,y2:py, class: (Math.round(gy)%10===0 || opts.yMax<=4)?'gridline-major':'gridline-minor'}));
+    if (Math.round(gy*100) % Math.round(opts.yLabelStep*100) === 0){
+      const t = el('text', {x:plotX0-7, y:py+3, class:'axislabel', 'text-anchor':'end'});
+      t.textContent = Math.round(gy*100)/100;
+      svg.appendChild(t);
+    }
+  }
+  svg.appendChild(el('rect', {x:plotX0,y:plotY0,width:plotW,height:plotH, fill:'none', stroke:'var(--paper-line-major)', 'stroke-width':1.4}));
+
+  opts.series.forEach(s=>{
+    let d = '';
+    s.points.forEach((p,i)=>{
+      const px = mapX(p[0], opts.xMax, plotX0, plotW);
+      const py = mapY(p[1], opts.yTop, opts.yBottom, plotY0, plotH);
+      d += (i===0?'M':'L') + px.toFixed(1) + ' ' + py.toFixed(1) + ' ';
+    });
+    const path = el('path', {d, class:'curveline' + (s.selected?' selected':' dim'), stroke:s.hex});
+    svg.appendChild(path);
+  });
+
+  if(opts.marker){
+    const mx = mapX(opts.marker.x, opts.xMax, plotX0, plotW);
+    const my = mapY(opts.marker.y, opts.yTop, opts.yBottom, plotY0, plotH);
+    svg.appendChild(el('line', {x1:mx, y1:plotY0, x2:mx, y2:my, class:'marker-cross'}));
+    svg.appendChild(el('line', {x1:plotX0, y1:my, x2:mx, y2:my, class:'marker-cross'}));
+    svg.appendChild(el('circle', {cx:mx, cy:my, r:5, class:'marker-dot'}));
+  }
+
+  const xt = el('text', {x:plotX0+plotW/2, y:H-4, class:'axislabel', 'text-anchor':'middle'});
+  xt.textContent = opts.xLabel; xt.style.fontSize='9px'; svg.appendChild(xt);
+}
+
+function buildLegend(container, items, activeId){
+  container.innerHTML = '';
+  items.forEach(it=>{
+    const li = document.createElement('span');
+    li.className = 'li' + (String(it.id)===String(activeId) ? ' active':'');
+    li.innerHTML = '<span class="sw" style="background:'+it.hex+'"></span>' + it.label;
+    container.appendChild(li);
+  });
+}
+
+// ---------- precompute series ----------
+function series55(){
+  return curves55.map(c=>{
+    const pts = [];
+    for(let x=0;x<=100;x+=2) pts.push([x, w1(x,c)]);
+    return {points:pts, hex:c.hex, id:c.id};
+  });
+}
+function series56(){
+  return notes56.map(n=>{
+    const pts = [];
+    for(let x=0;x<=100;x+=2) pts.push([x, w2(x,n)]);
+    return {points:pts, hex:n.hex, id:n.id};
+  });
+}
+function series57(){
+  const pts = [];
+  for(let h=0;h<=24;h+=0.5) pts.push([h, fh(h)]);
+  return [{points:pts, hex:'#8A6D1F', id:'fh', selected:true}];
+}
+
+// ---------- main calc + render ----------
+const $ = id => document.getElementById(id);
+
+let state = {};
+
+function recompute(){
+  const vu = parseNum($('vida').value) || 1;
+  const e = parseNum($('edad').value) || 0;
+  const h = parseNum($('horas').value) || 0;
+  const curveId = parseInt($('esfuerzo').value);
+  const noteId = $('estado').value;
+  const VR = parseNum($('valor').value) || 0;
+
+  $('horasval').textContent = formatSmart(h,1) + ' h';
+
+  const factorH = fh(h);
+  const e_h = e*factorH;
+  const x = Math.max(0, Math.min((e_h/vu)*100, 140));
+  const curve = curves55.find(c=>c.id===curveId);
+  const W1 = w1(Math.min(x,100), curve);
+  const note = notes56.find(n=>n.id===noteId);
+  const W2 = w2(W1, note);
+  const VA = VR*(1-W2/100);
+
+  $('out-fh').textContent = formatNum(factorH,2);
+  $('out-edadef').textContent = formatSmart(e_h,1) + ' a';
+  $('out-x').textContent = formatSmart(Math.min(x,100),1) + '%';
+  $('out-w1').textContent = formatSmart(W1,1) + '%';
+  $('out-w2').textContent = formatSmart(W2,1) + '%';
+  $('out-zeit').textContent = formatNum(VA,0);
+
+  state = {x:Math.min(x,100), W1, W2, h, fhv:factorH, curveId, noteId};
+
+  renderCharts();
+  renderTables();
+}
+
+function renderCharts(){
+  const s55 = series55().map(s=>({...s, selected: s.id===state.curveId}));
+  buildChart($('chart55'), {
+    xMax:100, xStep:5, xLabelStep:10, xLabel:'x — relación edad efectiva/vida útil (%)',
+    yTop:0, yBottom:100, yStep:5, yLabelStep:10, yMax:100,
+    series:s55, marker:{x:state.x, y:state.W1}
+  });
+  buildLegend($('legend55'), curves55.map(c=>({id:c.id,label:c.label,hex:c.hex})), state.curveId);
+
+  const s56 = series56().map(s=>({...s, selected: String(s.id)===String(state.noteId)}));
+  buildChart($('chart56'), {
+    xMax:100, xStep:5, xLabelStep:10, xLabel:'W₁ — depreciación según Tabla 55 (%)',
+    yTop:0, yBottom:100, yStep:5, yLabelStep:10, yMax:100,
+    series:s56, marker:{x:state.W1, y:state.W2}
+  });
+  buildLegend($('legend56'), notes56.map(n=>({id:n.id,label:n.label,hex:n.hex})), state.noteId);
+
+  buildChart($('chart57'), {
+    xMax:24, xStep:1, xLabelStep:2, xLabel:'h — horas de trabajo diarias promedio',
+    yTop:4, yBottom:0, yStep:0.2, yLabelStep:1, yMax:4,
+    series: series57(), marker:{x:state.h, y:state.fhv}
+  });
+}
+
+function renderTables(){
+  const tb55 = $('tbody-55'); tb55.innerHTML='';
+  const hlX55 = Math.round(state.x/10)*10;
+  for(let x=0;x<=100;x+=10){
+    const tr = document.createElement('tr');
+    if(x===hlX55) tr.className='hl';
+    let row = '<td>'+x+'</td>';
+    curves55.forEach(c=>{ row += '<td>'+formatNum(w1(x,c),1)+'</td>'; });
+    tr.innerHTML = row;
+    tb55.appendChild(tr);
+  }
+  const tb56 = $('tbody-56'); tb56.innerHTML='';
+  const hlX56 = Math.round(state.W1/10)*10;
+  for(let x=0;x<=100;x+=10){
+    const tr = document.createElement('tr');
+    if(x===hlX56) tr.className='hl';
+    let row = '<td>'+x+'</td>';
+    notes56.forEach(n=>{ row += '<td>'+formatNum(w2(x,n),1)+'</td>'; });
+    tr.innerHTML = row;
+    tb56.appendChild(tr);
+  }
+  const tb57 = $('tbody-57'); tb57.innerHTML='';
+  const hlH = Math.round(state.h/2)*2;
+  for(let h=0;h<=24;h+=2){
+    const tr = document.createElement('tr');
+    if(h===hlH) tr.className='hl';
+    tr.innerHTML = '<td>'+h+'</td><td>'+formatNum(fh(h),2)+'</td>';
+    tb57.appendChild(tr);
+  }
+}
+
+// ---------- input formatting (miles/decimales es-ES) ----------
+function attachEsNumberField(id, decimals){
+  const input = $(id);
+  input.addEventListener('blur', ()=>{
+    const n = parseNum(input.value);
+    input.value = formatNum(n, decimals);
+    recompute();
+  });
+  input.addEventListener('input', recompute);
+}
+attachEsNumberField('vida', 0);
+attachEsNumberField('edad', 1);
+attachEsNumberField('valor', 0);
+
+$('horas').addEventListener('input', recompute);
+['esfuerzo','estado'].forEach(id=> $(id).addEventListener('change', recompute));
+
+document.querySelectorAll('.chart-tab[data-chart]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.chart-tab[data-chart]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.chart-view').forEach(v=>v.classList.remove('active'));
+    $('view-'+btn.dataset.chart).classList.add('active');
+  });
+});
+document.querySelectorAll('.chart-tab[data-tbl]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.chart-tab[data-tbl]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    ['55','56','57'].forEach(k=> $('tbl-'+k).style.display = (k===btn.dataset.tbl)?'':'none');
+  });
+});
+
+// ---------- render all LaTeX ----------
+function renderAllMath(){
+  document.querySelectorAll('.tex').forEach(node=>{
+    const tex = node.getAttribute('data-tex');
+    if(!tex) return;
+    try{
+      katex.render(tex, node, {throwOnError:false, displayMode:false});
+    }catch(e){ node.textContent = tex; }
+  });
+}
+renderAllMath();
+recompute();
+</script>
+</body>
+</html>
